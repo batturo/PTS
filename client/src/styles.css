@@ -129,8 +129,40 @@ tfoot td { font-weight: 700; background: var(--surface-2); }
 .progress > div { height: 100%; background: var(--primary-2); }
 
 @media print {
-  .sidebar, .topbar, .no-print, .modal-f, .modal-h button { display: none !important; }
-  .main { margin: 0; } .content { padding: 0; } body { background: #fff; }
-  .modal-bg { position: static; background: none; padding: 0; display: block; } .modal { box-shadow: none; max-height: none; width: 100%; }
-  .app > :not(.modal-bg) { display: none; } .card { box-shadow: none; }
+  body { background: #fff !important; }
+  .sidebar, .topbar, .no-print, .modal-f, .modal-h, .menu-btn, .scrim { display: none !important; }
+  .main { margin: 0 !important; } .content { padding: 0 !important; max-width: none !important; } .card { box-shadow: none; }
+  /* a dialog is open: print only the top-most dialog */
+  body.has-modal #root { display: none !important; }
+  body > .modal-bg:not(:last-child) { display: none !important; }
+  .modal-bg { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+  .modal { box-shadow: none !important; max-height: none !important; width: 100% !important; border-radius: 0 !important; }
+  .modal-b { overflow: visible !important; padding: 0 !important; background: none !important; }
+  .print-page { box-shadow: none !important; margin: 0 !important; border-radius: 0 !important; max-width: none !important; break-after: page; page-break-after: always; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-page.landscape { page: landscape; }
+  .half-page { break-inside: avoid; page-break-inside: avoid; }
 }
+@page { size: A4; margin: 8mm; }
+@page landscape { size: A4 landscape; margin: 6mm; }
+
+/* Printed documents (always black on white, also in dark mode) */
+.print-page { background: #fff; color: #111; max-width: 194mm; margin: 0 auto 18px; padding: 10mm 11mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); border-radius: 4px; font-size: 13px; line-height: 1.45; }
+.print-page.landscape { max-width: 281mm; padding: 0; }
+.print-page h1, .print-page h2, .print-page h3, .print-page b { color: #111; }
+.doc-head { display: flex; align-items: center; gap: 12px; border-bottom: 3px double #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; }
+.doc-head img { width: 54px; height: 54px; }
+.doc-school { font-size: 21px; font-weight: 800; color: #1e3a8a; letter-spacing: .01em; }
+.doc-addr { font-size: 11.5px; color: #444; }
+.doc-title { margin-left: auto; text-align: right; font-weight: 800; font-size: 15px; color: #1e3a8a; text-transform: uppercase; letter-spacing: .04em; }
+.doc-title small { display: block; font-size: 11px; color: #444; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.doc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+.doc-table th, .doc-table td { border: 1px solid #9aa3b2; padding: 5px 8px; color: #111; background: #fff; text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.doc-table th { background: #eef2fb; font-weight: 700; }
+.doc-table td.k { width: 38%; color: #333; }
+.doc-fill { border-bottom: 1px dotted #555; min-height: 18px; padding: 0 4px; font-weight: 600; }
+.doc-photo { width: 30mm; height: 36mm; border: 1px solid #777; display: grid; place-items: center; font-size: 11px; color: #777; overflow: hidden; flex: none; background: #fafafa; }
+.doc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.doc-signs { display: flex; justify-content: space-between; gap: 20px; margin-top: 34px; font-size: 12px; }
+.doc-signs div { flex: 1; text-align: center; border-top: 1px solid #333; padding-top: 4px; }
+.doc-section { font-weight: 800; color: #1e3a8a; margin: 12px 0 4px; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }

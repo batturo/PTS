@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db, tx } from '../db.js';
 import { allow, sign, authenticate, myStudent, isFamily } from '../auth.js';
 import { bad, notFound, genPassword, pick, insert, update } from '../util.js';
+import { STUDENT_EXTRA_FIELDS } from '../db.js';
 import { requireClassTeacher, requireSection, teacherRowFilter, linkedTo, teacherScope } from '../scope.js';
 
 export const authRouter = Router();
@@ -78,7 +79,8 @@ usersRouter.delete('/:id', allow('admin'), (req, res) => {
 
 // ---------- Students (Teachers & Administrator) ----------
 const STUDENT_FIELDS = ['admission_no', 'name', 'father_name', 'mother_name', 'dob', 'gender', 'blood_group', 'address',
-  'class', 'section', 'roll_no', 'mobile', 'email', 'route_no', 'concession_pct', 'photo_url', 'active'];
+  'class', 'section', 'roll_no', 'mobile', 'email', 'route_no', 'concession_pct', 'photo_url', 'active',
+  ...STUDENT_EXTRA_FIELDS.filter(f => !['left_on', 'leaving_reason'].includes(f))];
 const STAFF_READ = ['admin', 'teacher', 'accountant', 'librarian', 'driver'];
 
 studentsRouter.get('/', allow(...STAFF_READ), (req, res) => {
@@ -108,37 +110,40 @@ studentsRouter.get('/:id', allow(...STAFF_READ), (req, res) => {
   res.json(s);
 });
 /** Creates the student record + a student login + a parent login, returning the generated credentials. */
-studentsRouter.post('/', allow('teacher'), (req, res) => {
+studentsRouter.post('/', allow('teacher', 'accountant'), (req, res) => {
   const data = pick(req.body, STUDENT_FIELDS);
   for (const f of ['admission_no', 'name', 'class', 'section']) if (!data[f]) throw bad(`${f.replace('_', ' ')} is required`);
   requireSection(data.class, data.section);
-  requireClassTeacher(req.user, data.class, data.section);
+  if (req.user.role !== 'accountant') requireClassTeacher(req.user, data.class, data.section); // the front office (accountant) admits into any class
   if (db.prepare('SELECT 1 FROM students WHERE admission_no=?').get(data.admission_no)) throw bad('Admission number already exists');
+  const lead = req.body.lead_id ? db.prepare('SELECT * FROM leads WHERE id=?').get(req.body.lead_id) : null;
+  if (!data.admission_date) data.admission_date = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const out = tx(() => {
     const id = insert(db, 'students', data);
     const student = createUser({ username: data.admission_no, password: req.body.student_password, role: 'student',
       name: data.name, phone: data.mobile, email: data.email, student_id: id }, req.user.id);
     const parent = createUser({ username: `P${data.admission_no}`, password: req.body.parent_password, role: 'parent',
       name: data.father_name || data.mother_name || `Parent of ${data.name}`, phone: data.mobile, student_id: id }, req.user.id);
+    if (lead) db.prepare("UPDATE leads SET status='Admitted', student_id=?, updated_at=datetime('now') WHERE id=?").run(id, lead.id);
     return { id, credentials: { student, parent } };
   });
   res.json(out);
 });
 /** The student, after checking the user is their class teacher (or an administrator). */
-function ownStudent(req) {
+function ownStudent(req, { frontOffice = false } = {}) {
   const st = db.prepare('SELECT * FROM students WHERE id=?').get(req.params.id);
   if (!st) throw notFound('Student');
-  requireClassTeacher(req.user, st.class, st.section);
+  if (!(frontOffice && req.user.role === 'accountant')) requireClassTeacher(req.user, st.class, st.section);
   return st;
 }
-studentsRouter.put('/:id', allow('teacher'), (req, res) => {
-  const st = ownStudent(req);
+studentsRouter.put('/:id', allow('teacher', 'accountant'), (req, res) => {
+  const st = ownStudent(req, { frontOffice: true });
   const data = pick(req.body, STUDENT_FIELDS);
   delete data.admission_no; // admission number is the login id; keep it stable
   const cls = data.class ?? st.class, sec = data.section ?? st.section;
   if (cls !== st.class || sec !== st.section) { // moving to another section: it must exist and be theirs too
     requireSection(cls, sec);
-    requireClassTeacher(req.user, cls, sec);
+    if (req.user.role !== 'accountant') requireClassTeacher(req.user, cls, sec);
   }
   update(db, 'students', st.id, data);
   if (data.name) db.prepare("UPDATE users SET name=? WHERE student_id=? AND role='student'").run(data.name, req.params.id);

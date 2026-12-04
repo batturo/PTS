@@ -4,6 +4,7 @@ import { get, setToken, getToken } from './api.js';
 import { AuthCtx, Toaster, Loading } from './ui.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Enquiry from './pages/Enquiry.jsx';
 
 const P = {
   Users: lazy(() => import('./pages/Users.jsx')), Settings: lazy(() => import('./pages/Settings.jsx')),
@@ -16,6 +17,10 @@ const P = {
   Driver: lazy(() => import('./pages/Driver.jsx')), Routes: lazy(() => import('./pages/BusRoutes.jsx')), Track: lazy(() => import('./pages/Track.jsx')),
   Account: lazy(() => import('./pages/Account.jsx')),
   Setup: lazy(() => import('./pages/AcademicSetup.jsx')),
+  Gallery: lazy(() => import('./pages/Gallery.jsx')), Calendar: lazy(() => import('./pages/Calendar.jsx')),
+  Messages: lazy(() => import('./pages/Messages.jsx')), AdmitCards: lazy(() => import('./pages/AdmitCards.jsx')),
+  Certificates: lazy(() => import('./pages/Certificates.jsx')), TC: lazy(() => import('./pages/TransferCerts.jsx')),
+  Admissions: lazy(() => import('./pages/Admissions.jsx')), Leads: lazy(() => import('./pages/Leads.jsx')),
 };
 const C = lazy(() => import('./pages/Content.jsx'));
 const content = (kind) => () => <C kind={kind} />;
@@ -47,6 +52,15 @@ const NAV = [
     ['/my-datesheet', 'Date Sheet', '🗒️', content('datesheets'), FAMILY],
     ['/my-books', 'Books Issued', '📖', P.MyBooks, FAMILY],
     ['/my-bus', 'Bus Tracking', '🚌', P.Track, FAMILY],
+    ['/my-admit-card', 'Admit Card', '🎫', P.AdmitCards, FAMILY],
+    ['/my-certificates', 'Certificates', '🏆', P.Certificates, FAMILY],
+    ['/my-gallery', 'Gallery', '🖼️', P.Gallery, FAMILY],
+    ['/my-calendar', 'School Calendar', '📅', P.Calendar, FAMILY],
+  ]],
+  ['Front Office', [
+    ['/admissions', 'Admissions', '🎓', P.Admissions, ['admin', 'accountant']],
+    ['/leads', 'Leads & Enquiries', '📇', P.Leads, ['admin', 'accountant']],
+    ['/tc', 'Transfer Certificates', '📄', P.TC, ['admin', 'accountant']],
   ]],
   ['Academics', [
     ['/students', 'Students', '🎓', P.Students, STAFF_ACAD],
@@ -60,8 +74,15 @@ const NAV = [
     ['/datesheets', 'Date Sheets', '🗒️', content('datesheets'), STAFF_ACAD],
     ['/events', 'Events', '🎉', content('events'), STAFF_ACAD],
     ['/leaves', 'Leave Requests', '✉️', P.Leaves, STAFF_ACAD],
+    ['/admit-cards', 'Admit Cards', '🎫', P.AdmitCards, STAFF_ACAD],
+    ['/certificates', 'Certificates', '🏆', P.Certificates, STAFF_ACAD],
   ]],
-  ['Communication', [['/notices', 'Notices', '📢', content('notices'), ['admin', 'teacher', 'accountant', 'librarian', 'driver']]]],
+  ['Communication', [
+    ['/notices', 'Notices', '📢', content('notices'), ['admin', 'teacher', 'accountant', 'librarian', 'driver']],
+    ['/messages', 'SMS & WhatsApp', '💬', P.Messages, ['admin', 'accountant', 'teacher']],
+    ['/gallery', 'Gallery', '🖼️', P.Gallery, ['admin', 'teacher', 'accountant', 'librarian', 'driver']],
+    ['/calendar', 'School Calendar', '📅', P.Calendar, ['admin', 'teacher', 'accountant', 'librarian', 'driver']],
+  ]],
   ['Finance', [
     ['/fees', 'Fees Management', '💰', P.Fees, ['admin', 'accountant']],
     ['/payroll', 'Payroll', '🧾', P.Payroll, ['admin', 'accountant']],
@@ -103,6 +124,7 @@ export default function App() {
   const reloadStructure = async () => { await loadStructure(); try { const me = await get('/auth/me'); setAuth(me); } catch { /* ignore */ } };
 
   if (auth === undefined || (staff && !structure)) return <Loading />;
+  if (!auth && loc.pathname === '/enquiry') return (<><Enquiry school={school} onBack={() => { window.location.hash = '#/'; }} /><Toaster /></>);
   if (!auth) return (<><Login school={school} onLogin={(a) => setAuth(a)} /><Toaster /></>);
   const role = auth.user.role;
   const groups = NAV.map(([g, items]) => [g, items.filter(i => !i[4] || i[4].includes(role))]).filter(([, i]) => i.length);

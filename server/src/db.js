@@ -219,6 +219,7 @@ const ins = db.prepare('INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)
 for (const [k, v] of Object.entries(defaults)) ins.run(k, v);
   migrateAcademicStructure();
   migrateFeeReceipts();
+  migrateFrontOffice();
 }
 
 /**
@@ -242,6 +243,58 @@ function migrateFeeReceipts() {
     if (!p.receipt_no) db.prepare('UPDATE fee_receipts SET receipt_no=? WHERE id=?').run(`RCPT-${p.paid_on.slice(0, 4)}-${String(rid).padStart(6, '0')}`, rid);
     db.prepare('UPDATE fee_payments SET receipt_id=? WHERE id=?').run(rid, p.id);
   }
+}
+
+/** Extra student details (admission form, TC) and the tables for gallery, documents, messages, calendar and leads. */
+export const STUDENT_EXTRA_FIELDS = ['admission_date', 'nationality', 'religion', 'category', 'mother_tongue', 'aadhaar_no',
+  'father_occupation', 'mother_occupation', 'father_mobile', 'mother_mobile', 'guardian_name', 'previous_school', 'previous_class',
+  'medical_notes', 'left_on', 'leaving_reason'];
+function migrateFrontOffice() {
+  const cols = db.prepare('PRAGMA table_info(students)').all().map(c => c.name);
+  for (const c of STUDENT_EXTRA_FIELDS) if (!cols.includes(c)) db.exec(`ALTER TABLE students ADD COLUMN ${c} TEXT`);
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS gallery_albums (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT, event_date TEXT,
+    audience TEXT NOT NULL DEFAULT '{"type":"school"}', created_by INTEGER, created_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS gallery_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, album_id INTEGER NOT NULL REFERENCES gallery_albums(id) ON DELETE CASCADE,
+    url TEXT NOT NULL, caption TEXT, created_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS admit_cards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, exam_id INTEGER NOT NULL REFERENCES exam_types(id) ON DELETE CASCADE,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, issued_by INTEGER, issued_on TEXT NOT NULL,
+    UNIQUE(exam_id, student_id)
+  );
+  CREATE TABLE IF NOT EXISTS certificates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, cert_no TEXT UNIQUE, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, issued_on TEXT NOT NULL, issued_by INTEGER,
+    status TEXT NOT NULL DEFAULT 'Issued'
+  );
+  CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL,
+    audience_label TEXT, recipients INTEGER NOT NULL DEFAULT 0, also_notice INTEGER DEFAULT 0, sent_by INTEGER,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS calendar_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, type TEXT NOT NULL DEFAULT 'Event', start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL, description TEXT, audience TEXT NOT NULL DEFAULT '{"type":"school"}', created_by INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS transfer_certificates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, tc_no TEXT UNIQUE, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    data TEXT NOT NULL, issued_on TEXT NOT NULL, issued_by INTEGER, status TEXT NOT NULL DEFAULT 'Issued'
+  );
+  CREATE TABLE IF NOT EXISTS leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, student_name TEXT NOT NULL, class_sought TEXT, dob TEXT, gender TEXT,
+    parent_name TEXT, phone TEXT NOT NULL, alt_phone TEXT, email TEXT, address TEXT, previous_school TEXT,
+    source TEXT NOT NULL DEFAULT 'Walk-in', status TEXT NOT NULL DEFAULT 'New', next_followup TEXT, assigned_to INTEGER,
+    notes TEXT, student_id INTEGER, created_by INTEGER, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS lead_followups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+    date TEXT NOT NULL, mode TEXT NOT NULL, note TEXT, status_after TEXT, next_followup TEXT, by_user INTEGER,
+    created_at TEXT DEFAULT (datetime('now'))
+  );`);
 }
 
 export const DEFAULT_SUBJECTS = ['English', 'Hindi', 'Mathematics', 'Science', 'Social Science', 'Sanskrit', 'Computer Science',

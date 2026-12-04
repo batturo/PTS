@@ -12,6 +12,9 @@ import { libraryRouter } from './routes/library.js';
 import { transportRouter } from './routes/transport.js';
 import { miscRouter, UPLOAD_DIR, MAX_UPLOAD_MB } from './routes/misc.js';
 import { structureRouter } from './routes/structure.js';
+import { communityRouter } from './routes/community.js';
+import { documentsRouter } from './routes/documents.js';
+import { leadsRouter, publicRouter } from './routes/leads.js';
 
 
 /**
@@ -28,7 +31,8 @@ export function createApp({ webDir, loadUpload } = {}) {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
-  app.use('/api', (req, res, next) => (req.path === '/settings/public' ? next() : authenticate(req, res, next)));
+  app.use('/api', publicRouter); // public admission enquiry form (no login)
+  app.use('/api', (req, res, next) => (req.path === '/settings/public' || req.path.startsWith('/public/') ? next() : authenticate(req, res, next)));
   app.use('/api/users', usersRouter);
   app.use('/api/students', studentsRouter);
   app.use('/api/fees', feesRouter);
@@ -36,6 +40,9 @@ export function createApp({ webDir, loadUpload } = {}) {
   app.use('/api/library', libraryRouter);
   app.use('/api/transport', transportRouter);
   app.use('/api', structureRouter);
+  app.use('/api', communityRouter);
+  app.use('/api', documentsRouter);
+  app.use('/api', leadsRouter);
   app.use('/api', academicsRouter);
   app.use('/api', miscRouter);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

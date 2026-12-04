@@ -48,6 +48,12 @@ For development with hot reload, run `npm run dev:api` and `npm run dev:web` in 
 | Fees | ✅ | ✅ | | | | | view own |
 | Payroll | ✅ | ✅ | | | | | |
 | Library | ✅ | | | | ✅ | | view books issued |
+| Admissions, leads & enquiries, transfer certificates | ✅ | ✅ | | | | | online enquiry form |
+| School calendar | ✅ edit | view | view | view | view | view | view |
+| Gallery albums | ✅ | view | ✅ own classes | ✅ own classes | view | view | view |
+| SMS / WhatsApp messages | ✅ | ✅ | ✅ own classes | ✅ own classes | | | receive |
+| Admit cards | ✅ | | ✅ issue | | | | view & print |
+| Certificates | ✅ | | ✅ own classes | ✅ own classes | | | view & print |
 | Bus routes / live location | ✅ | | track | track | | own route | live map |
 
 **How allotments work:** the admin creates classes and sections under **Classes & Teachers**, and picks a class teacher for each section. They then allot each subject in each section to a teacher, either under **Subject Teachers** (by section) or **By Teacher**. Teachers only see the sections they teach. Their forms list only their own classes and subjects, and anything belonging to another teacher shows as "View only". The admin also lists the year's exams under **Exams of the Year**, and date sheets and results can only use those exams.
@@ -93,6 +99,20 @@ The Administrator passes every staff permission check but cannot act as a studen
   - Professional Tax: configurable per state.
   - TDS: a monthly amount you set per employee.
 - **Payslips:** printable, with net pay in words. Paid payslips are locked. You can mark salaries as paid in bulk and export a bank-transfer CSV.
+
+**Front office:**
+- **Admissions:** a full admission form (student, parents, previous school, transport, medical) creates the student and parent logins. Print the **fully filled admission form** straight away, for any student, or a blank form.
+- **Leads & Enquiries:** every enquiry gets a status (New → Contacted → Visit Scheduled → Visited → Form Issued → Admitted / Not Interested), a follow-up history, and next-follow-up dates. The dashboard shows follow-ups due or overdue, the conversion rate, and which sources bring admissions. Each enquiry has one-tap Call and WhatsApp buttons, and **Convert to admission** pre-fills the admission form. Parents can also enquire online from the sign-in page (`#/enquiry`).
+- **Transfer certificates:** all 25 standard TC fields are filled in from school records: attendance this session, last result, subjects, and fees paid up to. A TC is blocked while fees are due, and only an admin can override that. Issuing marks the student as left and disables the student and parent logins; an admin can cancel the TC and re-enable them.
+
+**Communication:**
+- **SMS & WhatsApp:** send to the whole school, one or more classes or sections, or individual students. `{name}`, `{class}`, etc. are replaced per student, and siblings sharing a number get one message. Messages go out from the sender's own phone (one tap per parent, or one SMS to all numbers), with no gateway account needed. Optionally a copy goes to the app's Notices. Teachers can message only their own classes. *Fully automatic bulk sending needs an SMS/WhatsApp provider account (e.g. MSG91, Twilio, Gupshup), with DLT-registered templates for SMS in India.*
+- **Gallery:** albums for the whole school, a class or section, or a group of classes. Photos are shrunk in the browser before upload and shown in a full-screen viewer.
+- **School calendar:** holidays, events, exams, PTMs and vacations, edited by the admin only. Everyone sees a month grid; exam periods and events appear automatically. A holiday can also be marked as a staff holiday for payroll.
+
+**Exams & certificates:**
+- **Admit cards:** the class teacher picks the exam and issues admit cards to selected students; withholding a card is as simple as not issuing it. Each card shows the student's details and photo, the exam's date sheet, instructions and signatures, two per A4 page. Students and parents can view and print their own.
+- **Certificates:** merit, participation and sports (landscape award design), plus bonafide and character (letterhead format), or custom text. Fields such as `{name}` and `{event}` are filled in, certificates can be issued to a whole class at once, and each gets a number (`CERT/2026-27/0001`). They are kept in a register, and students can download their own.
 
 **Library:**
 - **Books:** each book records its name, author, genre, ISBN, publisher, copies, and placement (cabinet, shelf, row, column).

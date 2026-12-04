@@ -70,7 +70,7 @@ function feeItemsFor(student, period, { includeOneTime = false, structures } = {
     .filter(f => !/transport/i.test(f.fee_head) || student.route_no)
     .map(f => ({ head: f.fee_head, amount: round2(f.amount), frequency: f.frequency }));
 }
-const loadStructures = () => {
+export const loadStructures = () => {
   const m = {};
   for (const f of db.prepare('SELECT * FROM fee_structures').all()) (m[f.class] ||= []).push(f);
   return m;
@@ -84,7 +84,7 @@ const dueDateFor = (period) => `${period}-${String(Math.min(28, Math.max(1, num(
 const parseAy = (v) => { const y = Number(v); return y > 2000 && y < 2200 ? y : ayStart(); };
 
 /** All invoices (computed) for the given students, with payments loaded in one query. */
-function invoicesFor(studentIds) {
+export function invoicesFor(studentIds) {
   if (!studentIds.length) return [];
   const ph = studentIds.map(() => '?').join(',');
   const paid = Object.fromEntries(db.prepare(`SELECT invoice_id, COALESCE(SUM(amount),0) AS p, MAX(paid_on) AS last FROM fee_payments
@@ -98,7 +98,7 @@ function invoicesFor(studentIds) {
  *  months – April→March, each billed (with its invoice) or not yet billed (with the amount the fee structure would bill)
  *  pastDues – unpaid invoices from earlier years · otherDues – unpaid extra invoices (trips, etc.) in this year
  */
-function ledger(student, ay, invoices, structures) {
+export function ledger(student, ay, invoices, structures) {
   const months = ayMonths(ay);
   const t = today().slice(0, 7);
   const monthRows = months.map(period => {

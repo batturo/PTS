@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { get } from './api.js';
 
 export const AuthCtx = createContext(null);
@@ -48,15 +49,17 @@ export function Page({ title, sub, actions, children }) {
     <div className="stack">{children}</div>
   </div>);
 }
-export function Modal({ title, onClose, children, footer, wide }) {
+/** Dialogs render at the end of <body> so that printing can show just the dialog (see @media print). */
+export function Modal({ title, onClose, children, footer, wide, style }) {
   useEffect(() => { const h = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
-  return (<div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-    <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+  useEffect(() => { document.body.classList.add('has-modal'); return () => { if (!document.querySelector('body > .modal-bg')) document.body.classList.remove('has-modal'); }; }, []);
+  return createPortal(<div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title} style={style}>
       <div className="modal-h"><h2>{title}</h2><button className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button></div>
       <div className="modal-b">{children}</div>
       {footer && <div className="modal-f">{footer}</div>}
     </div>
-  </div>);
+  </div>, document.body);
 }
 export const Stat = ({ label, value, icon, tone }) => (
   <div className="card stat"><span className="ic">{icon}</span><div className="v" style={tone ? { color: `var(--${tone})` } : null}>{value}</div><div className="l">{label}</div></div>);

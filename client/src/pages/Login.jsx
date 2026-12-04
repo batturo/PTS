@@ -27,6 +27,7 @@ export default function Login({ school, onLogin }) {
       <button className="btn" style={{ width: '100%' }} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
     <div className="small muted" style={{ textAlign: 'center' }}>Login details are provided by the school. Students & parents: contact your class teacher.</div>
+    <a className="btn secondary" href="#/enquiry" style={{ width: '100%' }}>🎓 New admission? Send an enquiry</a>
     {import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO ? <details><summary className="small muted">Demo logins</summary>
       <div className="demo-logins" style={{ marginTop: 8 }}>{DEMO.map(([l, u, p]) => <button key={u} className="btn secondary sm" type="button" onClick={() => setF({ username: u, password: p })}>{l}</button>)}</div>
     </details> : null}

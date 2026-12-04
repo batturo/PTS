@@ -3,6 +3,8 @@ import { post, put, del, qs, fileUrl, uploadFile } from '../api.js';
 import { useData, Page, Modal, Field, Loading, ErrorBox, Badge, run, confirmDo, ClassPicker, useAuth, useAccess } from '../ui.jsx';
 import { CredentialBox } from './Users.jsx';
 import { IdCard } from './Profile.jsx';
+import { PrintModal } from '../components.jsx';
+import { AdmissionFormDoc } from './Docs.jsx';
 
 const FIELDS = (isNew, routes, acc) => [
   { name: 'admission_no', label: 'Admission number', required: true, hint: isNew ? 'Becomes the student login. Parent login = "P" + admission no.' : 'Cannot be changed' },
@@ -18,6 +20,14 @@ const FIELDS = (isNew, routes, acc) => [
   { name: 'photo_url', label: 'Photo', render: (v, set) => <div className="row">{v && <img src={fileUrl(v)} alt="" width="40" height="40" style={{ borderRadius: 8, objectFit: 'cover' }} />}
       <input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files[0]; if (f) { const r = await run(() => uploadFile(f)); if (r) set(r.url); } }} /></div> },
   { name: 'address', label: 'Address', type: 'textarea', full: true },
+  { name: 'admission_date', label: 'Date of admission', type: 'date' },
+  { name: 'nationality', label: 'Nationality' }, { name: 'religion', label: 'Religion' },
+  { name: 'category', label: 'Category', type: 'select', options: ['General', 'OBC', 'SC', 'ST', 'EWS'] },
+  { name: 'mother_tongue', label: 'Mother tongue' }, { name: 'aadhaar_no', label: 'Aadhaar number' },
+  { name: 'father_occupation', label: "Father's occupation" }, { name: 'father_mobile', label: "Father's mobile", type: 'tel' },
+  { name: 'mother_occupation', label: "Mother's occupation" }, { name: 'mother_mobile', label: "Mother's mobile", type: 'tel' },
+  { name: 'guardian_name', label: 'Guardian (if any)' }, { name: 'previous_school', label: 'Previous school' }, { name: 'previous_class', label: 'Class passed there' },
+  { name: 'medical_notes', label: 'Medical conditions / allergies', type: 'textarea', full: true },
 ];
 
 export default function Students() {
@@ -31,6 +41,7 @@ export default function Students() {
   const [edit, setEdit] = useState(null);
   const [creds, setCreds] = useState(null);
   const [card, setCard] = useState(null);
+  const [form, setForm] = useState(null);
 
   const save = async (e) => {
     e.preventDefault();
@@ -62,8 +73,8 @@ export default function Students() {
         <td className="nowrap right">
           <button className="btn sm secondary" onClick={() => setCard(s)}>ID card</button>{' '}
           {acc.isClassTeacher(s.class, s.section) && <><button className="btn sm secondary" onClick={() => setEdit(s)}>Edit</button>{' '}
-          <select className="btn sm secondary" style={{ width: 'auto', minHeight: 30 }} value="" onChange={(e) => { const v = e.target.value; e.target.value = ''; v === 'del' ? remove(s) : resetPwd(s, v); }} aria-label="More actions">
-            <option value="">More…</option><option value="student">Reset student password</option><option value="parent">Reset parent password</option><option value="del">Delete student</option>
+          <select className="btn sm secondary" style={{ width: 'auto', minHeight: 30 }} value="" onChange={(e) => { const v = e.target.value; e.target.value = ''; v === 'del' ? remove(s) : v === 'form' ? setForm(s) : resetPwd(s, v); }} aria-label="More actions">
+            <option value="">More…</option><option value="form">Print admission form</option><option value="student">Reset student password</option><option value="parent">Reset parent password</option><option value="del">Delete student</option>
           </select></>}</td>
       </tr>)}</tbody></table>{!rows.length && <div className="empty">No students found.</div>}</div></div>}
 
@@ -75,6 +86,7 @@ export default function Students() {
         {edit.id && <Field f={{ name: 'active', label: 'Active (unticking disables the student & parent logins)', type: 'checkbox' }} value={edit.active} onChange={(k, v) => setEdit(p => ({ ...p, active: v }))} />}
       </form>
     </Modal>}
+    {form && <PrintModal title={`Admission form – ${form.name}`} onClose={() => setForm(null)}><AdmissionFormDoc s={form} /></PrintModal>}
     {creds && <CredentialBox creds={creds} onClose={() => setCreds(null)} />}
     {card && <Modal title="Student ID card" onClose={() => setCard(null)} footer={<button className="btn" onClick={() => window.print()}>Print</button>}>
       <div style={{ display: 'grid', placeItems: 'center' }}><IdCard s={card} school={school} /></div></Modal>}
