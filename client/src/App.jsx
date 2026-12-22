@@ -21,13 +21,16 @@ const P = {
   Messages: lazy(() => import('./pages/Messages.jsx')), AdmitCards: lazy(() => import('./pages/AdmitCards.jsx')),
   Certificates: lazy(() => import('./pages/Certificates.jsx')), TC: lazy(() => import('./pages/TransferCerts.jsx')),
   Admissions: lazy(() => import('./pages/Admissions.jsx')), Leads: lazy(() => import('./pages/Leads.jsx')),
+  Expenses: lazy(() => import('./pages/Expenses.jsx')), Career: lazy(() => import('./pages/Career.jsx')),
 };
 const C = lazy(() => import('./pages/Content.jsx'));
+const CareerPublic = lazy(() => import('./pages/Career.jsx').then(m => ({ default: m.CareerPublicPage })));
 const content = (kind) => () => <C kind={kind} />;
 
 // [path, label, icon, component, roles]
 const STAFF_ACAD = ['admin', 'teacher'];
 const FAMILY = ['student', 'parent'];
+// roles may also be a function (auth) => boolean, e.g. for permission-based items.
 const NAV = [
   ['Overview', [['/', 'Dashboard', '🏠', Dashboard, null]]],
   ['Administration', [
@@ -86,7 +89,9 @@ const NAV = [
   ['Finance', [
     ['/fees', 'Fees Management', '💰', P.Fees, ['admin', 'accountant']],
     ['/payroll', 'Payroll', '🧾', P.Payroll, ['admin', 'accountant']],
+    ['/expenses', 'School Expenditure', '📉', P.Expenses, (a) => !!a.expensePerms?.view],
   ]],
+  ['Guidance', [['/career/*', 'Career Counselling', '🧭', P.Career, null]]],
   ['Library', [['/library', 'Library', '📚', P.Library, ['admin', 'librarian']]]],
   ['Transport', [
     ['/bus-routes', 'Bus Routes', '🗺️', P.Routes, ['admin']],
@@ -124,10 +129,11 @@ export default function App() {
   const reloadStructure = async () => { await loadStructure(); try { const me = await get('/auth/me'); setAuth(me); } catch { /* ignore */ } };
 
   if (auth === undefined || (staff && !structure)) return <Loading />;
+  if (!auth && (loc.pathname === '/careers' || loc.pathname.startsWith('/careers/'))) return (<><Suspense fallback={<Loading />}><CareerPublic school={school} /></Suspense><Toaster /></>);
   if (!auth && loc.pathname === '/enquiry') return (<><Enquiry school={school} onBack={() => { window.location.hash = '#/'; }} /><Toaster /></>);
   if (!auth) return (<><Login school={school} onLogin={(a) => setAuth(a)} /><Toaster /></>);
   const role = auth.user.role;
-  const groups = NAV.map(([g, items]) => [g, items.filter(i => !i[4] || i[4].includes(role))]).filter(([, i]) => i.length);
+  const groups = NAV.map(([g, items]) => [g, items.filter(i => !i[4] || (typeof i[4] === 'function' ? i[4](auth) : i[4].includes(role)))]).filter(([, i]) => i.length);
   const logout = () => { setToken(null); setAuth(null); };
 
   return (<AuthCtx.Provider value={{ ...auth, school, logout, structure, reloadStructure }}>
@@ -136,7 +142,7 @@ export default function App() {
         <div className="brand"><img src="./icon.svg" alt="" /><div>{school.school_name || 'School ERP'}<small>{ROLE_LABEL[role]} · {school.academic_year}</small></div></div>
         <nav className="nav">{groups.map(([g, items]) => <div key={g}>
           {g !== 'Overview' && <div className="nav-group">{g}</div>}
-          {items.map(([path, label, icon]) => <NavLink key={path} to={path} end={path === '/'}><span className="ic">{icon}</span>{label}</NavLink>)}
+          {items.map(([path, label, icon]) => <NavLink key={path} to={path.replace('/*', '')} end={path === '/'}><span className="ic">{icon}</span>{label}</NavLink>)}
         </div>)}</nav>
       </aside>
       <div className={`scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
@@ -153,6 +159,7 @@ export default function App() {
           <Suspense fallback={<Loading />}>
             <Routes>
               {groups.flatMap(([, items]) => items).map(([path, , , Comp]) => <Route key={path} path={path} element={<Comp />} />)}
+              <Route path="/careers/*" element={<Navigate to="/career" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

@@ -1,3 +1,4 @@
+import { expensePerms } from './expenses.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { db, tx } from '../db.js';
@@ -19,7 +20,7 @@ authRouter.post('/login', (req, res) => {
   const { password_hash, ...user } = u;
   res.json({ token: sign(u), user });
 });
-authRouter.get('/me', authenticate, (req, res) => res.json({ user: req.user, student: myStudent(req), scope: req.user.role === 'teacher' ? teacherScope(req.user.id) : null }));
+authRouter.get('/me', authenticate, (req, res) => res.json({ user: req.user, student: myStudent(req), scope: req.user.role === 'teacher' ? teacherScope(req.user.id) : null, expensePerms: expensePerms(req.user) }));
 authRouter.post('/change-password', authenticate, (req, res) => {
   const { current, next } = req.body || {};
   const u = db.prepare('SELECT password_hash FROM users WHERE id=?').get(req.user.id);

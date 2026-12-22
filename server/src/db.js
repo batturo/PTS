@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { migrateExpenses, migrateCareer } from './schemaModules.js';
 
 /**
  * Database access. Two interchangeable drivers expose the same small API (exec / prepare().get/all/run):
@@ -220,6 +221,8 @@ for (const [k, v] of Object.entries(defaults)) ins.run(k, v);
   migrateAcademicStructure();
   migrateFeeReceipts();
   migrateFrontOffice();
+  migrateExpenses(db);
+  migrateCareer(db);
 }
 
 /**

@@ -110,6 +110,7 @@ export function seedDemo() {
     insert(db, 'payroll_adjustments', { employee_id: e1, month, type: 'Incentive', amount: 1500, note: 'Olympiad coaching' });
   });
   applyDemoStaffing();
+  applyDemoExpenses();
   return creds;
 }
 
@@ -166,4 +167,58 @@ export function upgradeDemo() {
   const done = db.prepare("SELECT value FROM settings WHERE key='_demo_staffing'").get();
   const hasAllotments = db.prepare('SELECT 1 FROM subject_allotments').get();
   if (isDemo && !done && !hasAllotments) applyDemoStaffing();
+  if (isDemo) applyDemoExpenses();
+}
+
+/**
+ * Demo school only: about 18 months of sample expenditure so the dashboard, reports and charts have data.
+ * Runs once (flag _demo_expenses) and only when no expense has been recorded yet.
+ */
+export function applyDemoExpenses() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key='_demo_expenses'").get()) return;
+  db.prepare("INSERT INTO settings(key, value) VALUES ('_demo_expenses', '1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
+  if (db.prepare('SELECT 1 FROM expenses LIMIT 1').get()) return;
+  const cat = Object.fromEntries(db.prepare('SELECT id, name FROM expense_categories').all().map(c => [c.name, c.id]));
+  const by = db.prepare("SELECT id FROM users WHERE username='accountant'").get()?.id ?? null;
+  const t = today();
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const vary = (base) => Math.round(base * (0.85 + rnd() * 0.3));
+  const monthly = [ // [title, category, base amount, day, method, vendor]
+    ['Teaching staff salaries', 'Salaries', 685000, 1, 'Bank Transfer', 'Staff (via payroll)'],
+    ['Electricity bill', 'Utilities', 38000, 8, 'UPI', 'BSES Rajdhani'],
+    ['Water & sewerage charges', 'Utilities', 6500, 10, 'UPI', 'Delhi Jal Board'],
+    ['Internet & phone lines', 'Technology', 9800, 12, 'Bank Transfer', 'Airtel Business'],
+    ['Diesel for school buses', 'Transportation', 52000, 15, 'Debit / Credit Card', 'Indian Oil'],
+    ['Stationery & chalk', 'Supplies', 11000, 18, 'Cash', 'Gupta Stationers'],
+    ['Housekeeping supplies', 'Maintenance', 8500, 20, 'Cash', 'CleanPro Supplies'],
+  ];
+  const oneOff = { // month offset from 17 months ago → extra items
+    2: [['Annual Day event', 'Events', 145000, 22, 'Cheque', 'Star Events & Decor']],
+    4: [['Smart-class projectors (6)', 'Technology', 186000, 9, 'Bank Transfer', 'Vision AV Systems']],
+    6: [['New classroom block: civil work', 'Infrastructure', 920000, 14, 'Bank Transfer', 'Sharma Builders'],
+        ['Science lab furniture', 'Infrastructure', 240000, 25, 'Cheque', 'LabTech Furnishers']],
+    8: [['Bus servicing & tyres', 'Transportation', 68000, 6, 'Cheque', 'Delhi Motors']],
+    10: [['Sports Day', 'Events', 72000, 16, 'Cash', 'Fit Sports Co.'], ['Roof waterproofing', 'Maintenance', 115000, 21, 'Bank Transfer', 'DryHome Solutions']],
+    13: [['Library books purchase', 'Supplies', 54000, 11, 'UPI', 'Book Point'], ['CCTV upgrade', 'Technology', 98000, 19, 'Bank Transfer', 'SecureEye']],
+    15: [['Annual Day event', 'Events', 162000, 20, 'Cheque', 'Star Events & Decor']],
+    16: [['Miscellaneous office expenses', 'Miscellaneous', 7400, 13, 'Cash', null]],
+  };
+  const y0 = Number(t.slice(0, 4)), m0 = Number(t.slice(5, 7));
+  const ins = db.prepare(`INSERT INTO expenses(title, category_id, amount_paise, expense_date, payment_method, vendor, description, created_by, created_at)
+    VALUES (?,?,?,?,?,?,?,?,?)`);
+  tx(() => {
+    for (let k = 0; k < 18; k++) {
+      const d = new Date(Date.UTC(y0, m0 - 1 - (17 - k), 1));
+      const ym = d.toISOString().slice(0, 7);
+      const items = [...monthly, ...(oneOff[k] || [])];
+      for (const [title, c, base, day, method, vendor] of items) {
+        const date = `${ym}-${String(day).padStart(2, '0')}`;
+        if (date > t || !cat[c]) continue;
+        const r = ins.run(title, cat[c], vary(base) * 100, date, method, vendor, 'Sample record from the demo school', by, `${date} 10:00:00`);
+        db.prepare("INSERT INTO expense_log(expense_id, action, user_id, user_name, details, at) VALUES (?, 'created', ?, 'Sunita Sharma', ?, ?)")
+          .run(Number(r.lastInsertRowid), by, JSON.stringify({ Title: title, Note: 'Demo data' }), `${date} 10:00:00`);
+      }
+    }
+  });
 }

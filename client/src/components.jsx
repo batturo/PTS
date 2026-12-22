@@ -96,13 +96,13 @@ export async function compressImage(file, max = 1600, quality = 0.82) {
 export async function uploadPhoto(file) { return uploadFile(await compressImage(file)); }
 
 /** Full-screen print preview: children are printed pages (.print-page). */
-export function PrintModal({ title, onClose, children, landscape }) {
+export function PrintModal({ title, onClose, children, landscape, printLabel = '🖨 Print' }) {
   useEffect(() => { const h = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
   useEffect(() => { document.body.classList.add('has-modal'); return () => { if (!document.querySelector('body > .modal-bg')) document.body.classList.remove('has-modal'); }; }, []);
   // rendered at the end of <body> so that printing shows only these pages
   return createPortal(<div className="modal-bg print-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
     <div className="modal wide" style={{ width: landscape ? 'min(1180px, 100%)' : 'min(900px, 100%)' }} role="dialog" aria-label={title}>
-      <div className="modal-h"><h2>{title}</h2><button className="btn" onClick={() => window.print()}>🖨 Print</button><button className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button></div>
+      <div className="modal-h"><h2>{title}</h2><button className="btn" onClick={() => window.print()}>{printLabel}</button><button className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button></div>
       <div className="modal-b print-area" style={{ background: 'var(--surface-2)' }}>{children}</div>
     </div>
   </div>, document.body);

@@ -55,6 +55,8 @@ For development with hot reload, run `npm run dev:api` and `npm run dev:web` in 
 | Admit cards | ✅ | | ✅ issue | | | | view & print |
 | Certificates | ✅ | | ✅ own classes | ✅ own classes | | | view & print |
 | Bus routes / live location | ✅ | | track | track | | own route | live map |
+| School expenditure (records, reports, export) | ✅ full | view · add · edit · export (no delete, by default) | only if granted | only if granted | only if granted | only if granted | |
+| Career Counselling: course finder, interest explorer, saved items | ✅ + manage content | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (course finder also public at `#/careers`) |
 
 **How allotments work:** the admin creates classes and sections under **Classes & Teachers**, and picks a class teacher for each section. They then allot each subject in each section to a teacher, either under **Subject Teachers** (by section) or **By Teacher**. Teachers only see the sections they teach. Their forms list only their own classes and subjects, and anything belonging to another teacher shows as "View only". The admin also lists the year's exams under **Exams of the Year**, and date sheets and results can only use those exams.
 
@@ -113,6 +115,21 @@ The Administrator passes every staff permission check but cannot act as a studen
 **Exams & certificates:**
 - **Admit cards:** the class teacher picks the exam and issues admit cards to selected students; withholding a card is as simple as not issuing it. Each card shows the student's details and photo, the exam's date sheet, instructions and signatures, two per A4 page. Students and parents can view and print their own.
 - **Certificates:** merit, participation and sports (landscape award design), plus bonafide and character (letterhead format), or custom text. Fields such as `{name}` and `{event}` are filled in, certificates can be issued to a whole class at once, and each gets a number (`CERT/2026-27/0001`). They are kept in a register, and students can download their own.
+
+**School expenditure** (Finance → School Expenditure):
+- **Dashboard:** totals for all time, this month and this financial year, average monthly spend, comparisons with last month and last year (same days), top categories, recent transactions and charts.
+- **Expenses:** add, edit, delete (soft delete, restorable) and view records with title, category, amount (₹, stored in paise), date, payment method, vendor, reference no., notes and a PDF/JPG/PNG receipt. Receipts are private files: only users with expense access can open them.
+- **Filters that combine:** search; period (day, week Mon–Sun, month, financial-year quarter, financial year, custom range); one or more categories; payment method; amount below, above or between; sort newest, oldest, highest or lowest. Totals and charts follow the filters. Results are paginated.
+- **Reports:** a monthly report (category breakdown, day-by-day, transactions, comparison with the previous month) and a yearly report (month by month against last year, category comparison, largest items, unusually high months flagged). Both print or save as PDF; any selection downloads as CSV for Excel.
+- **Activity log:** who created, edited (with old → new values), deleted, restored, attached receipts, exported or changed access, and when.
+- **Settings (administrator):** categories, the financial-year start month (April by default), and per-person access (view, add, edit, delete, export) for staff.
+
+**Career Counselling** (Guidance → Career Counselling): the Career Counselling India course finder, rebuilt inside the ERP. See [docs/expenditure-and-career.md](docs/expenditure-and-career.md) for the audit and what was added.
+- **Find courses:** choose class, stream, graduation, PG or doctorate to see every eligible course, grouped by level; then each course's entrance exams, colleges (search, state, type) and colleges near me (GPS or city, radius).
+- **Explore careers:** 14 career areas, search and filters; **Resources:** official portals (NTA, JoSAA, MCC, scholarships, SWAYAM, etc.).
+- **Interest explorer:** an informal 12-question questionnaire (clearly labelled as not a psychometric test). Progress is saved after every answer; results explain which answers led to each suggestion.
+- **Saved & progress:** saved courses, colleges and resources, courses explored per area, past results. Private to each user.
+- **Manage (administrator):** courses with an eligibility-rule builder, exams, colleges, cities, career areas, resources, questionnaire and its points, publish / hide, and usage totals.
 
 **Library:**
 - **Books:** each book records its name, author, genre, ISBN, publisher, copies, and placement (cabinet, shelf, row, column).

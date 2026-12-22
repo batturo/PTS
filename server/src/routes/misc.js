@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import path from 'node:path';
+import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db, getSettings, num, SERVERLESS } from '../db.js';
@@ -27,6 +28,34 @@ const upload = multer({
   limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
   fileFilter: (req, f, cb) => cb(ALLOWED[path.extname(f.originalname).toLowerCase()] !== undefined ? null : bad('Only PDF, Office documents, images and MP4/WebM videos are allowed'), true),
 });
+/** Lets the hosting layer read uploaded files stored elsewhere (e.g. Netlify Blobs). */
+let uploadLoader = null;
+export const setUploadLoader = (fn) => { uploadLoader = fn; };
+/**
+ * Files whose names start with this prefix (e.g. expense receipts) are never served from /uploads.
+ * They are only returned by API routes that check the user's permission first.
+ */
+export const PRIVATE_PREFIX = 'private-';
+export async function readUpload(name) {
+  const base = path.basename(String(name || ''));
+  if (!base) return null;
+  if (uploadLoader) return uploadLoader(base);
+  const p = path.join(UPLOAD_DIR, base);
+  return fs.existsSync(p) ? { body: fs.readFileSync(p), contentType: ALLOWED[path.extname(base).toLowerCase()] || undefined } : null;
+}
+/** multer middleware for a private upload restricted to the given extensions. */
+export function privateUpload(exts, message) {
+  return multer({
+    storage: multer.diskStorage({
+      destination: UPLOAD_DIR,
+      filename: (req, f, cb) => cb(null, `${PRIVATE_PREFIX}${Date.now()}-${crypto.randomBytes(12).toString('hex')}${path.extname(f.originalname).toLowerCase()}`),
+    }),
+    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
+    fileFilter: (req, f, cb) => cb(exts.includes(path.extname(f.originalname).toLowerCase()) ? null : bad(message), true),
+  });
+}
+export const storeUpload = async (file) => { if (afterUpload) await afterUpload(file); };
+
 miscRouter.post('/upload', allow('teacher', 'librarian', 'accountant'), upload.single('file'), async (req, res) => {
   if (!req.file) throw bad('No file uploaded');
   if (afterUpload) await afterUpload(req.file);
@@ -38,7 +67,9 @@ miscRouter.get('/settings/public', (req, res) => { const s = getSettings(); res.
 miscRouter.get('/settings', (req, res) => res.json(getSettings()));
 miscRouter.put('/settings', allow('admin'), (req, res) => {
   const up = db.prepare('INSERT INTO settings(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
-  for (const [k, v] of Object.entries(req.body || {})) if (getSettings()[k] !== undefined) up.run(k, String(v));
+  const body = req.body || {};
+  if (body.expense_year_start !== undefined && !/^(?:[1-9]|1[0-2])$/.test(String(body.expense_year_start))) throw bad('The financial year must start in a month from 1 to 12');
+  for (const [k, v] of Object.entries(body)) if (getSettings()[k] !== undefined) up.run(k, String(v));
   res.json(getSettings());
 });
 

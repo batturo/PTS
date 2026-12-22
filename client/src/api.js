@@ -32,3 +32,26 @@ export async function uploadFile(file) {
   return api('/upload', { method: 'POST', form });
 }
 export const qs = (o) => { const s = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)).toString(); return s ? `?${s}` : ''; };
+/** Fetches a protected file (sends the login token) and returns a Blob. */
+export async function fetchBlob(path) {
+  let res;
+  try { res = await fetch(`${API_BASE}/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); }
+  catch { throw new Error('Cannot reach the server. Check your internet connection.'); }
+  if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || `Request failed (${res.status})`); }
+  return res.blob();
+}
+/** Saves a protected file to the device. */
+export async function downloadFile(path, filename) {
+  const url = URL.createObjectURL(await fetchBlob(path));
+  const a = document.createElement('a'); a.href = url; a.download = filename || ''; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+/** Opens a protected file (PDF/image) in a new tab. */
+export async function openFile(path) {
+  const w = window.open('', '_blank');
+  try {
+    const url = URL.createObjectURL(await fetchBlob(path));
+    if (w) w.location.href = url; else window.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (e) { if (w) w.close(); throw e; }
+}
