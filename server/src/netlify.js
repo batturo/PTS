@@ -12,7 +12,8 @@ import { WASM_BASE64 } from './sqlwasm.generated.js';
 
 process.env.SERVERLESS ||= '1';
 
-const STORE = 'school-erp';
+// Set when the function is bundled (scripts/build-function.mjs): previews get a store of their own, never the live data.
+const STORE = typeof __BLOB_STORE__ === 'string' ? __BLOB_STORE__ : 'school-erp';
 let storeMode = 'strong';
 // Strong consistency needs Netlify's uncached Blobs endpoint; if the environment lacks it, fall back to the default.
 const blobs = () => getStore(storeMode === 'strong' ? { name: STORE, consistency: 'strong' } : { name: STORE });

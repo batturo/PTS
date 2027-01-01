@@ -150,6 +150,7 @@ Everything runs on Netlify:
 - **API:** runs as one Netlify Function, `netlify/functions/api.js`, which wraps the same Express app.
 - **Database:** SQLite compiled to WebAssembly (`sql.js`), saved to **Netlify Blobs** after every change.
 - **Uploaded files:** also stored in Netlify Blobs.
+- **Previews:** each deploy preview or branch deploy gets its own store, filled with the demo school. Only the production site uses the live `school-erp` store.
 
 1. Sign in at https://app.netlify.com with GitHub.
 2. Choose **Add new site → Import an existing project → GitHub → PTS**. Leave every build setting as it is; `netlify.toml` provides them. Click **Deploy**.
