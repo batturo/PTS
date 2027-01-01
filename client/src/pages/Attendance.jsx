@@ -18,7 +18,7 @@ function FamilyAttendance() {
     </div>
     {s.percent != null && s.percent < 75 && <div className="alert">Attendance is below the 75% required to appear in board examinations.</div>}
     {Object.entries(byMonth).map(([m, recs]) => <div className="card" key={m}><h2>{new Date(m + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h2>
-      <div className="row">{recs.slice().reverse().map(r => <div key={r.date} title={fmtDate(r.date)} style={{ textAlign: 'center', width: 44 }}>
+      <div className="row">{recs.slice().reverse().map(r => <div key={r.date} title={fmtDate(r.date) + (r.arrival_time ? ` · arrived ${r.arrival_time}` : '')} style={{ textAlign: 'center', width: 44 }}>
         <div className="small muted">{Number(r.date.slice(8))}</div><Badge>{r.status}</Badge></div>)}</div></div>)}
     {!d.records.length && <div className="card empty">No attendance recorded yet.</div>}
     <div className="small muted">P = Present · A = Absent · L = Leave · H = Holiday</div>
@@ -56,7 +56,7 @@ function StaffAttendance() {
         <div className="spacer" />{canMark ? <><button className="btn sm secondary" onClick={() => all('P')}>All present</button><button className="btn sm secondary" onClick={() => all('H')}>Holiday</button></>
           : <span className="small muted">View only – only the class teacher of {cls.class}-{cls.section} can mark attendance</span>}</div>
       <div className="table-wrap"><table><thead><tr><th>Roll</th><th>Student</th><th>Status</th></tr></thead><tbody>
-        {rows.map(r => <tr key={r.student_id}><td>{r.roll_no}</td><td>{r.name}<div className="small muted">{r.admission_no}</div></td>
+        {rows.map(r => <tr key={r.student_id}><td>{r.roll_no}</td><td>{r.name}<div className="small muted">{r.admission_no}{r.arrival_time && ` · arrived ${r.arrival_time} (${r.source.toLowerCase()})`}</div></td>
           <td>{canMark ? <div className="seg">{ST.map(([v, l]) => <button key={v} className={marks[r.student_id] === v ? 'on' : ''} onClick={() => setMarks({ ...marks, [r.student_id]: v })} title={l}>{v}</button>)}</div>
             : marks[r.student_id] ? <Badge>{marks[r.student_id]}</Badge> : <span className="muted">—</span>}</td></tr>)}
       </tbody></table>{!rows.length && <div className="empty">No students in this class.</div>}</div>

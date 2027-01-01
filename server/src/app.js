@@ -13,6 +13,7 @@ import { transportRouter } from './routes/transport.js';
 import { miscRouter, UPLOAD_DIR, MAX_UPLOAD_MB, PRIVATE_PREFIX, setUploadLoader } from './routes/misc.js';
 import { expensesRouter } from './routes/expenses.js';
 import { careerRouter, careerPublicRouter } from './routes/career.js';
+import { cameraRouter, cameraDeviceRouter } from './routes/camera.js';
 import { structureRouter } from './routes/structure.js';
 import { communityRouter } from './routes/community.js';
 import { documentsRouter } from './routes/documents.js';
@@ -39,6 +40,7 @@ export function createApp({ webDir, loadUpload } = {}) {
   app.use('/api/auth', authRouter);
   app.use('/api', publicRouter); // public admission enquiry form (no login)
   app.use('/api', careerPublicRouter); // public course finder (no login), like the reference website
+  app.use('/api/camera/device', cameraDeviceRouter); // camera devices sign in with their own key, not a user login
   app.use('/api', (req, res, next) => (req.path === '/settings/public' || req.path.startsWith('/public/') ? next() : authenticate(req, res, next)));
   app.use('/api/users', usersRouter);
   app.use('/api/students', studentsRouter);
@@ -52,6 +54,7 @@ export function createApp({ webDir, loadUpload } = {}) {
   app.use('/api', leadsRouter);
   app.use('/api', expensesRouter);
   app.use('/api', careerRouter);
+  app.use('/api', cameraRouter);
   app.use('/api', academicsRouter);
   app.use('/api', miscRouter);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

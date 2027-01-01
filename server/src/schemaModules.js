@@ -1,5 +1,5 @@
-// Tables for School Expenditure and Career Counselling. Called from db.js migrate(); `db` is passed in to avoid an
-// import cycle. Both migrations are idempotent and never touch existing tables.
+// Tables for School Expenditure, Career Counselling and Camera Attendance. Called from db.js migrate(); `db` is passed in to avoid an
+// import cycle. The migrations are idempotent; only migrateCamera changes an existing table (two new attendance columns).
 import REF from './career/referenceData.js';
 import { STARTER_QUESTIONS, STARTER_RESOURCES } from './career/starter.js';
 
@@ -172,4 +172,36 @@ function seedCareer(db) {
   });
   STARTER_RESOURCES.forEach(([title, url, description, kind, cat], i) =>
     db.prepare('INSERT INTO cc_resources(title, url, description, kind, category_id, sort_order) VALUES (?,?,?,?,?,?)').run(title, url, description, kind, cat, i + 1));
+}
+
+/** Camera attendance: devices, parental consent and sightings. No image or face data is ever stored. */
+export function migrateCamera(db) {
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS cam_devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, location TEXT,
+    key_hash TEXT UNIQUE NOT NULL, key_hint TEXT,
+    active INTEGER NOT NULL DEFAULT 1, simulated INTEGER NOT NULL DEFAULT 0, last_seen_at TEXT,
+    created_by INTEGER, created_at TEXT DEFAULT (datetime('now'))
+  );
+  -- One row per answer from a parent. The newest row is in force and older rows are the history.
+  CREATE TABLE IF NOT EXISTS cam_consents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('Given','Declined','Withdrawn')),
+    guardian_name TEXT NOT NULL, method TEXT NOT NULL, consent_date TEXT NOT NULL,
+    recorded_by INTEGER, recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_cam_consents_student ON cam_consents(student_id);
+  CREATE TABLE IF NOT EXISTS cam_sightings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id INTEGER NOT NULL REFERENCES cam_devices(id) ON DELETE CASCADE, event_id TEXT NOT NULL,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    date TEXT NOT NULL, time TEXT NOT NULL, confidence REAL NOT NULL,
+    UNIQUE(device_id, event_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_cam_sightings_date ON cam_sightings(date, student_id);`);
+  const cols = db.prepare('PRAGMA table_info(attendance)').all().map(c => c.name);
+  if (!cols.includes('source')) db.exec('ALTER TABLE attendance ADD COLUMN source TEXT'); // empty = marked by hand
+  if (!cols.includes('arrival_time')) db.exec('ALTER TABLE attendance ADD COLUMN arrival_time TEXT');
+  db.prepare("INSERT OR IGNORE INTO settings(key, value) VALUES ('cam_min_confidence', '0.9')").run();
 }

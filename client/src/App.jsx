@@ -22,6 +22,7 @@ const P = {
   Certificates: lazy(() => import('./pages/Certificates.jsx')), TC: lazy(() => import('./pages/TransferCerts.jsx')),
   Admissions: lazy(() => import('./pages/Admissions.jsx')), Leads: lazy(() => import('./pages/Leads.jsx')),
   Expenses: lazy(() => import('./pages/Expenses.jsx')), Career: lazy(() => import('./pages/Career.jsx')),
+  Camera: lazy(() => import('./pages/CameraAttendance.jsx')),
 };
 const C = lazy(() => import('./pages/Content.jsx'));
 const CareerPublic = lazy(() => import('./pages/Career.jsx').then(m => ({ default: m.CareerPublicPage })));
@@ -68,6 +69,7 @@ const NAV = [
   ['Academics', [
     ['/students', 'Students', '🎓', P.Students, STAFF_ACAD],
     ['/attendance', 'Attendance', '✅', P.Attendance, STAFF_ACAD],
+    ['/camera-attendance', 'Camera Attendance', '📷', P.Camera, STAFF_ACAD],
     ['/results', 'Results', '📊', P.Results, STAFF_ACAD],
     ['/homework', 'Homework', '📝', content('homework'), STAFF_ACAD],
     ['/materials', 'Study Material', '📄', content('materials'), STAFF_ACAD],
