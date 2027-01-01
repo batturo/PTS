@@ -1,9 +1,11 @@
 // Camera attendance: the class teacher reviews what the camera saw, records parental consent, and the administrator manages devices.
 import { useEffect, useState } from 'react';
 import { post, put, del, qs } from '../api.js';
-import { useAccess, useData, Page, Modal, Loading, ErrorBox, Badge, Field, run, ClassPicker, todayISO, fmtDate, confirmDo } from '../ui.jsx';
+import { useAccess, useData, Page, Modal, Loading, ErrorBox, Badge, Field, run, ClassPicker, fmtDate, confirmDo } from '../ui.jsx';
 
 const ST = [['P', 'Present'], ['A', 'Absent'], ['L', 'Leave'], ['H', 'Holiday']];
+// The school's date (India time, like the server), even when the page is opened from another time zone.
+const schoolToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const pct = (n) => `${Math.round(n * 100)}%`;
 
 export default function CameraAttendance() {
@@ -31,14 +33,14 @@ function CameraCell({ r }) {
 }
 
 function Review({ cls, picker, admin }) {
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(schoolToday());
   const ready = cls.class && cls.section;
   const [d, reload, { error, setData }] = useData(ready ? '/camera/review' + qs({ ...cls, date }) : null);
   const [marks, setMarks] = useState({});
   useEffect(() => { setData(null); }, [cls.class, cls.section, date, setData]);
   useEffect(() => { if (d) setMarks(Object.fromEntries(d.rows.map(r => [r.student_id, r.status || r.suggestion || '']))); }, [d]);
   const left = Object.values(marks).filter(v => !v).length;
-  const isToday = date === todayISO();
+  const isToday = date === schoolToday();
 
   const simulate = async () => { if (await run(() => post('/camera/simulate', cls), (r) => `${r.accepted} simulated sightings sent`)) reload(); };
   const save = async () => {
@@ -46,7 +48,7 @@ function Review({ cls, picker, admin }) {
       (r) => `Attendance saved for ${r.saved} students${r.left ? `, ${r.left} still unmarked` : ''}`)) reload();
   };
   return (<>
-    <div className="filters">{picker}<input type="date" aria-label="Date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
+    <div className="filters">{picker}<input type="date" aria-label="Date" value={date} max={schoolToday()} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>
     <ErrorBox error={error} />
     {d?.simulated && <div className="alert info">Demo: these sightings are simulated. No camera is connected and no face was scanned.</div>}
     {!ready ? <div className="card empty">Choose a class and section.</div> : !d ? (!error && <Loading />) : <div className="card flush">
@@ -85,14 +87,14 @@ function Consent({ cls, picker }) {
         <td><Badge tone={CONSENT_TONE[r.status]}>{r.status || 'Not asked'}</Badge></td>
         <td>{r.guardian_name || '—'}{r.method && <div className="small muted">{r.method}</div>}</td>
         <td>{r.consent_date ? fmtDate(r.consent_date) : '—'}{r.recorded_by && <div className="small muted">by {r.recorded_by}</div>}</td>
-        <td><button className="btn sm secondary" onClick={() => setForm({ student_id: r.student_id, name: r.name, was: r.status, status: '', guardian_name: r.guardian_name || r.father_name || r.mother_name || '', method: 'Signed form', consent_date: todayISO() })}>{r.status ? 'Change' : 'Record'}</button></td></tr>)}</tbody>
+        <td><button className="btn sm secondary" onClick={() => setForm({ student_id: r.student_id, name: r.name, was: r.status, status: '', guardian_name: r.guardian_name || r.father_name || r.mother_name || '', method: 'Signed form', consent_date: schoolToday() })}>{r.status ? 'Change' : 'Record'}</button></td></tr>)}</tbody>
     </table>{!rows.length && <div className="empty">No students in this class.</div>}</div></div>}
     {form && <Modal title={`Consent: ${form.name}`} onClose={() => setForm(null)} footer={<><button className="btn secondary" onClick={() => setForm(null)}>Cancel</button><button className="btn" form="consent-form">Save</button></>}>
       <form id="consent-form" onSubmit={save} className="form-grid">
         <Field f={{ name: 'status', label: "Parent's answer", type: 'select', required: true, options: form.was === 'Given' ? ['Given', 'Withdrawn'] : ['Given', 'Declined'] }} value={form.status} onChange={set} />
         <Field f={{ name: 'guardian_name', label: 'Parent / guardian name', required: true }} value={form.guardian_name} onChange={set} />
         <Field f={{ name: 'method', label: 'How they answered', type: 'select', required: true, noBlank: true, options: ['Signed form', 'Email', 'In person'] }} value={form.method} onChange={set} />
-        <Field f={{ name: 'consent_date', label: 'Date', type: 'date', required: true, max: todayISO() }} value={form.consent_date} onChange={set} />
+        <Field f={{ name: 'consent_date', label: 'Date', type: 'date', required: true, max: schoolToday() }} value={form.consent_date} onChange={set} />
         {form.status === 'Withdrawn' && <div className="alert full">This deletes the student's camera sightings from PTS and takes them off the device's list. Attendance already confirmed stays.</div>}
       </form></Modal>}
   </>);
