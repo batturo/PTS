@@ -126,7 +126,7 @@ function requireLinked(u, cls, section) {
 academicsRouter.get('/attendance', (req, res) => {
   if (isFamily(req.user)) {
     const s = myStudent(req);
-    const rows = db.prepare('SELECT date, status FROM attendance WHERE student_id=? ORDER BY date DESC').all(s.id);
+    const rows = db.prepare('SELECT date, status, arrival_time FROM attendance WHERE student_id=? ORDER BY date DESC').all(s.id);
     const working = rows.filter(r => r.status !== 'H');
     const present = working.filter(r => r.status === 'P').length;
     return res.json({ records: rows, summary: { working: working.length, present, absent: working.filter(r => r.status === 'A').length,
@@ -136,7 +136,7 @@ academicsRouter.get('/attendance', (req, res) => {
   const { class: cls, section, date = today() } = req.query;
   if (!cls || !section) throw bad('Choose class and section');
   requireLinked(req.user, cls, section);
-  res.json(db.prepare(`SELECT s.id AS student_id, s.name, s.roll_no, s.admission_no, a.status
+  res.json(db.prepare(`SELECT s.id AS student_id, s.name, s.roll_no, s.admission_no, a.status, a.source, a.arrival_time
     FROM students s LEFT JOIN attendance a ON a.student_id=s.id AND a.date=?
     WHERE s.class=? AND s.section=? AND s.active=1 ORDER BY CAST(s.roll_no AS INTEGER), s.name`).all(date, cls, section));
 });
@@ -147,7 +147,8 @@ academicsRouter.post('/attendance', allow('teacher'), (req, res) => {
   requireStudentsIn(records.map(r => r.student_id), cls, section);
   if (records.some(r => r.status && !['P', 'A', 'L', 'H'].includes(r.status))) throw bad('Invalid attendance status');
   const up = db.prepare(`INSERT INTO attendance(student_id, date, status, marked_by) VALUES (?,?,?,?)
-    ON CONFLICT(student_id, date) DO UPDATE SET status=excluded.status, marked_by=excluded.marked_by`);
+    ON CONFLICT(student_id, date) DO UPDATE SET marked_by=excluded.marked_by, -- a changed status is no longer the camera's
+      source=CASE WHEN status=excluded.status THEN source END, arrival_time=CASE WHEN status=excluded.status THEN arrival_time END, status=excluded.status`);
   tx(() => records.filter(r => r.status).forEach(r => up.run(r.student_id, date, r.status, req.user.id)));
   res.json({ ok: true, saved: records.filter(r => r.status).length });
 });
@@ -229,7 +230,7 @@ academicsRouter.put('/leaves/:id', allow('teacher'), (req, res) => {
     db.prepare('UPDATE leaves SET status=?, reviewer_remark=?, reviewed_by=? WHERE id=?').run(status, reviewer_remark || null, req.user.id, l.id);
     if (status === 'Approved') { // mark approved days as Leave in attendance
       const up = db.prepare(`INSERT INTO attendance(student_id, date, status, marked_by) VALUES (?,?, 'L', ?)
-        ON CONFLICT(student_id, date) DO UPDATE SET status='L'`);
+        ON CONFLICT(student_id, date) DO UPDATE SET status='L', source=NULL, arrival_time=NULL`);
       for (let d = new Date(l.from_date); d <= new Date(l.to_date); d.setUTCDate(d.getUTCDate() + 1)) {
         if (d.getUTCDay() !== 0) up.run(l.student_id, d.toISOString().slice(0, 10), req.user.id);
       }

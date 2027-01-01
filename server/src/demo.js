@@ -38,7 +38,8 @@ export function seedDemo() {
     // Attendance for the last 10 school days
     for (let d = -14; d <= 0; d++) {
       const date = shift(d); if (new Date(date).getUTCDay() === 0) continue;
-      ids.forEach((sid, i) => insert(db, 'attendance', { student_id: sid, date, status: (i + d) % 7 === 0 ? 'A' : 'P', marked_by: teacher }));
+      // Today is left unmarked for 10-A, so the camera attendance demo has a class to review.
+      ids.forEach((sid, i) => (d === 0 && i < 4) || insert(db, 'attendance', { student_id: sid, date, status: (i + d) % 7 === 0 ? 'A' : 'P', marked_by: teacher }));
     }
     const subjects = ['English', 'Hindi', 'Mathematics', 'Science', 'Social Science'];
     ids.forEach((sid, i) => subjects.forEach((sub, j) => insert(db, 'results', { student_id: sid, exam_name: 'Half Yearly 2026', subject: sub, max_marks: 80, marks_obtained: 45 + ((i * 7 + j * 11) % 35) })));
@@ -111,6 +112,7 @@ export function seedDemo() {
   });
   applyDemoStaffing();
   applyDemoExpenses();
+  applyDemoConsents();
   return creds;
 }
 
@@ -167,7 +169,20 @@ export function upgradeDemo() {
   const done = db.prepare("SELECT value FROM settings WHERE key='_demo_staffing'").get();
   const hasAllotments = db.prepare('SELECT 1 FROM subject_allotments').get();
   if (isDemo && !done && !hasAllotments) applyDemoStaffing();
-  if (isDemo) applyDemoExpenses();
+  if (isDemo) { applyDemoExpenses(); applyDemoConsents(); }
+}
+
+/** Demo school only: sample camera-attendance consents (one parent declines, so that case can be shown). Runs once. */
+function applyDemoConsents() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key='_demo_consents'").get()) return;
+  db.prepare("INSERT INTO settings(key, value) VALUES ('_demo_consents', '1')").run();
+  if (db.prepare('SELECT 1 FROM cam_consents LIMIT 1').get()) return;
+  const by = db.prepare("SELECT id FROM users WHERE username='admin'").get()?.id ?? null;
+  for (const [adm, guardian, status] of [['2026001', 'Vikas Sharma', 'Given'], ['2026002', 'Rakesh Patel', 'Given'], ['2026003', 'Amit Gupta', 'Given'],
+    ['2026004', 'Suresh Iyer', 'Declined'], ['2026005', 'Gurmeet Singh', 'Given']]) {
+    const s = db.prepare('SELECT id FROM students WHERE admission_no=? AND father_name=?').get(adm, guardian);
+    if (s) insert(db, 'cam_consents', { student_id: s.id, status, guardian_name: guardian, method: 'Signed form', consent_date: today(), recorded_by: by });
+  }
 }
 
 /**

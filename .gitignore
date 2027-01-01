@@ -9,3 +9,4 @@ client/android/.gradle/
 client/ios/App/Pods/
 server/src/sqlwasm.generated.js
 netlify/build/
+.claude/autoharness/

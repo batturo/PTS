@@ -43,6 +43,7 @@ For development with hot reload, run `npm run dev:api` and `npm run dev:web` in 
 | Exams of the year | ✅ | | | | | | |
 | Add / edit / remove students (+ their logins) | ✅ | | ✅ | | | | |
 | Attendance, time table, leave approval | ✅ | | ✅ | view | | | view / apply |
+| Camera attendance: review and confirm, parent consent | ✅ + devices | | ✅ own section | | | | |
 | Study material, video links, homework, lesson plans, date-sheet papers, results | ✅ | | | ✅ | | | view |
 | Notices & events | ✅ school-wide | ✅ | ✅ own classes | ✅ own classes | ✅ | ✅ | view |
 | Fees | ✅ | ✅ | | | | | view own |
@@ -149,6 +150,7 @@ Everything runs on Netlify:
 - **API:** runs as one Netlify Function, `netlify/functions/api.js`, which wraps the same Express app.
 - **Database:** SQLite compiled to WebAssembly (`sql.js`), saved to **Netlify Blobs** after every change.
 - **Uploaded files:** also stored in Netlify Blobs.
+- **Previews:** each deploy preview or branch deploy gets its own store, filled with the demo school. Only the production site uses the live `school-erp` store.
 
 1. Sign in at https://app.netlify.com with GitHub.
 2. Choose **Add new site → Import an existing project → GitHub → PTS**. Leave every build setting as it is; `netlify.toml` provides them. Click **Deploy**.
@@ -211,6 +213,9 @@ Apple requires every app to be signed before it runs on an iPhone:
   2. In Xcode, select your team under **Signing & Capabilities**, then choose **Product → Archive → Distribute App**.
 - **No install:** open https://parent-teacher-student.netlify.app in **Safari**, then tap **Share → Add to Home Screen**.
 
+## Camera attendance (demo)
+A face-recognition device can suggest who is present, and the class teacher confirms. PTS has no face recognition of its own, so the demo uses simulated sightings. See [docs/camera-attendance.md](docs/camera-attendance.md) for the demo steps and the device API. Run the tests with `npm --prefix server test`.
+
 ## Project layout
 
 ```
@@ -222,6 +227,7 @@ server/src/
   routes/
     users.js          login, user accounts, students (+ auto student/parent logins)
     academics.js      notices, materials, videos, homework, timetable, lesson plans, events, date sheets, attendance, results, leaves
+    camera.js         camera attendance: devices, sightings, parent consent, teacher review
     fees.js           fee structure, invoice generation, late fees, payments, receipts
     payroll.js        employees, attendance & hours, salary engine, payslips
     library.js        books, issue/return/renew, fines, reminder notices
